@@ -22,6 +22,8 @@ function createScene() {
   }));
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let mist = 0, targetMist = 0, targetCount = 0, frame = null, previousTime = null, time = 0;
+  // 0 for a near-empty night (~30 birds) to 1 for a big fall (~3,000): drives speed, brightness and size.
+  let energy = 0, targetEnergy = 0;
 
   function draw(timestamp) {
     frame = null;
@@ -30,6 +32,8 @@ function createScene() {
     if (!motion.matches) time += delta;
     const blend = motion.matches ? 1 : 1 - Math.exp(-delta * 5);
     mist += (targetMist - mist) * blend;
+    energy += (targetEnergy - energy) * blend;
+    const speedFactor = 0.55 + 1.6 * energy, alphaFactor = 0.5 + 1.0 * energy, sizeFactor = 0.8 + 0.6 * energy;
     birds.forEach((bird, i) => { bird.level += ((i < targetCount ? 1 : 0) - bird.level) * blend; });
     while (birds.length > targetCount && birds.at(-1).level < 0.003) birds.pop();
     layers.forEach(({ context, width, height, visible }, layer) => {
@@ -37,16 +41,17 @@ function createScene() {
       if (!visible || width === 0 || height === 0) return;
       if (layer === 0) {
         birds.forEach(bird => {
-          if (!motion.matches) bird.y = (bird.y + delta * bird.speed / height) % 1;
-          const x = bird.x * width + Math.sin(time * 0.6 + bird.phase) * 6;
+          if (!motion.matches) bird.y = (bird.y + delta * bird.speed * speedFactor / height) % 1;
+          const x = bird.x * width + Math.sin(time * 0.6 * speedFactor + bird.phase) * 6;
           const y = bird.y * height;
-          context.strokeStyle = `rgba(255, 222, 148, ${bird.opacity * bird.level})`;
-          context.lineWidth = bird.size * 0.7;
+          const size = bird.size * sizeFactor;
+          context.strokeStyle = `rgba(255, 222, 148, ${Math.min(0.9, bird.opacity * alphaFactor) * bird.level})`;
+          context.lineWidth = size * 0.7;
           context.lineCap = "round";
           context.beginPath();
-          context.moveTo(x - bird.size, y - bird.size);
+          context.moveTo(x - size, y - size);
           context.lineTo(x, y);
-          context.lineTo(x + bird.size, y - bird.size);
+          context.lineTo(x + size, y - size);
           context.stroke();
         });
       } else if (mist > 0) {
@@ -92,8 +97,12 @@ function createScene() {
   document.addEventListener("visibilitychange", refresh);
 
   return { update(expectedCatch, mistPercent) {
-    // A modest density boost at high catches; existing birds retain their trajectories.
-    targetCount = Math.min(2000, Math.round(expectedCatch / 10 * (1 + 0.25 * expectedCatch / (expectedCatch + 1000))));
+    // Exaggerate differences so nights are easy to tell apart: density grows faster than
+    // the catch (185 birds -> ~10 marks, 924 -> ~80, 2,000 -> ~225), and busier nights also
+    // fly faster, brighter and larger. Existing birds keep their trajectories.
+    const catchValue = Math.max(0, expectedCatch || 0);
+    targetEnergy = Math.max(0, Math.min(1, Math.log10(Math.max(catchValue, 1) / 30) / 2));
+    targetCount = catchValue > 0 ? Math.round(Math.min(400, Math.max(3, 300 * (catchValue / 2500) ** 1.3))) : 0;
     while (birds.length < targetCount) birds.push({ x: Math.random(), y: Math.random(), level: 0,
       speed: 20 + Math.random() * 24, size: 1.2 + Math.random() * 1.6,
       opacity: 0.18 + Math.random() * 0.3, phase: Math.random() * Math.PI * 2 });

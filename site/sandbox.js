@@ -1,5 +1,5 @@
 import { calendar, countMean, predictCount, mistProbability, scenarioInput, scenarioHours, effect } from "./prediction.js";
-import { updateForecastVisuals } from "./card-animation.js";
+import { updateForecastVisuals } from "./card-animation.js?v=2";
 
 const format = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
