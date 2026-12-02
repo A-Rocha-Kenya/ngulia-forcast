@@ -149,6 +149,7 @@ export function drawCountChart(container, { rows, series, today, todayLabel = "T
     if (move) { event.preventDefault(); select(current + move); }
   });
   select(current);
+  return { selectDate: date => { const index = rows.findIndex(row => row.date === date); if (index >= 0) select(index); } };
 }
 
 // Redraw when the container changes width (rotation, resizing).

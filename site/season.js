@@ -1,4 +1,4 @@
-import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=2";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=3";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const twoDecimals = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
