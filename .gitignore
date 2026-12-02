@@ -36,4 +36,4 @@ raw-data/*.zip
 
 # Forecasts are generated for deployment, not retained in Git.
 forecast-archive/
-site/data/forecast.json
+site/data/

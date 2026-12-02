@@ -204,31 +204,54 @@ section + section { margin-top: 58px; }
 .day-mist strong { font-size: 0.95rem; }
 .day-mist span { color: var(--muted); font-size: 0.68rem; }
 
-.season-legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; color: var(--muted); font-size: 0.76rem; }
-.season-legend span { display: flex; align-items: center; gap: 6px; }
-.season-legend i { width: 17px; height: 3px; display: inline-block; border-radius: 3px; }
-.line-live { background: var(--amber); }
-.line-baseline { background: var(--cyan); opacity: 0.65; }
-.season-chart { width: 100%; }
+.season-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 8px; color: var(--muted); font-size: 0.78rem; }
+.season-legend span { display: flex; align-items: center; gap: 7px; }
+.key { position: relative; display: inline-block; flex: 0 0 auto; }
+.key-line { width: 18px; height: 2px; border-radius: 2px; background: currentColor; }
+.key-range { width: 9px; height: 16px; }
+.key-range::before { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1.5px; background: currentColor; opacity: 0.55; }
+.key-range::after { content: ""; position: absolute; left: 1px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.key-observed { width: 8px; height: 8px; margin: 0 2px; transform: rotate(45deg); background: var(--ink); box-shadow: 0 0 0 1.5px var(--night); }
+.key.typical { color: var(--cyan); }
+.key.forecast, .key.lead { color: var(--amber); }
+.key.era5 { color: #b59cf0; }
+.key.live { color: var(--amber); }
+.key.live::after { background: var(--panel); border: 1.5px solid currentColor; }
+
+.chart-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.segmented { display: inline-flex; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, 0.02); }
+.segmented button { min-height: 34px; padding: 0 13px; border: 0; border-radius: 999px; color: var(--muted); background: transparent; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.segmented button[aria-pressed="true"] { color: var(--night); background: var(--amber); }
+.segmented button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.chart-card { padding: 14px 12px 10px; border-radius: 18px; background: var(--panel-soft); }
+.season-chart { width: 100%; min-height: 200px; }
 .season-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.season-chart text { fill: var(--muted); font-family: inherit; font-size: 11px; }
-.season-chart .grid { stroke: rgba(145, 168, 170, 0.13); stroke-width: 1; }
-.season-chart .baseline-path { fill: none; stroke: var(--cyan); stroke-width: 2; opacity: 0.65; stroke-linecap: round; stroke-linejoin: round; }
-.season-chart .live-path { fill: none; stroke: var(--amber); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.season-chart .range-band { fill: rgba(240, 179, 77, 0.13); }
-.season-chart .today-line { stroke: var(--ink); stroke-width: 1; opacity: 0.45; }
-.season-chart .axis-line { stroke: rgba(145, 168, 170, 0.28); stroke-width: 1; }
-.season-chart .today-label { fill: var(--ink); font-weight: 650; }
-.season-chart .season-year { fill: var(--ink); font-weight: 650; }
-.season-chart .hover-overlay { fill: transparent; touch-action: none; }
-.season-chart .hover-guide { stroke: rgba(238, 247, 246, 0.45); stroke-width: 1; }
-.season-chart .hover-marker { stroke: var(--night); stroke-width: 2; }
-.season-chart [hidden] { display: none; }
-.season-chart .baseline-marker { fill: var(--cyan); }
-.season-chart .live-marker { fill: var(--amber); }
-.season-chart .hover-tooltip rect { fill: #13262d; stroke: var(--line); stroke-width: 1; }
-.season-chart .hover-tooltip text { fill: var(--ink); font-size: 11px; }
-.season-chart .hover-tooltip .hover-date { font-weight: 650; }
+.count-chart text { fill: var(--muted); font-family: inherit; font-size: 11.5px; }
+.count-chart .grid { stroke: rgba(145, 168, 170, 0.13); stroke-width: 1; }
+.count-chart .tick, .count-chart .axis-line { stroke: rgba(145, 168, 170, 0.35); stroke-width: 1; }
+.count-chart .series-line { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.count-chart .series-line.typical { stroke: var(--cyan); opacity: 0.6; }
+.count-chart .range-bar { stroke: currentColor; stroke-width: 1.5; opacity: 0.5; }
+.count-chart .range-clip { fill: none; stroke: currentColor; stroke-width: 1.5; opacity: 0.7; }
+.count-chart .point { fill: currentColor; stroke: var(--panel-soft); stroke-width: 1; }
+.count-chart .point.hollow { fill: var(--panel-soft); stroke: currentColor; stroke-width: 1.5; }
+.count-chart .forecast, .count-chart .lead, .count-chart .live { color: var(--amber); }
+.count-chart .era5 { color: #b59cf0; }
+.count-chart .observed-mark { fill: var(--ink); stroke: var(--night); stroke-width: 1.5; }
+.count-chart .today-line { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3; opacity: 0.4; }
+.count-chart .today-label { fill: var(--ink); font-weight: 650; }
+.count-chart .selection-line { stroke: rgba(238, 247, 246, 0.35); stroke-width: 1; }
+.count-chart .hover-overlay { fill: transparent; touch-action: pan-y; cursor: crosshair; outline: none; }
+.count-chart .hover-overlay:focus-visible { stroke: var(--amber); stroke-width: 1; }
+.chart-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; min-height: 2.6em; margin: 6px 0 0; padding-top: 8px; border-top: 1px solid rgba(145, 168, 170, 0.12); color: var(--muted); font-size: 0.85rem; }
+.chart-readout strong { color: var(--ink); }
+.chart-readout small { color: var(--dim); font-size: 0.78rem; }
+.readout-forecast, .readout-lead { color: var(--amber); }
+.readout-era5 { color: #b59cf0; }
+.readout-typical { color: var(--cyan); }
+.readout-observed { color: var(--ink); font-weight: 650; }
+.section-link { display: inline-flex; gap: 8px; margin-top: 14px; color: var(--cyan); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+.section-link:hover, .section-link:focus-visible { text-decoration: underline; }
 
 .empty-state { padding: 20px 0; color: var(--muted); }
 
@@ -254,6 +277,17 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
   .mobile-nav-panel a { padding: 0.65rem 0.8rem; border-radius: 0.8rem; color: #a8b3c2; text-decoration: none; }
   .mobile-nav-panel a:hover, .mobile-nav-panel a[aria-current="page"] { color: #f3efe6; background: rgba(255, 217, 120, 0.08); }
   .update-state { width: 100%; max-width: none; justify-content: flex-start; padding-block: 5px 1px; text-align: left; }
+}
+
+@media (max-width: 639px) {
+  .next-days { grid-auto-flow: column; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
+  .day-card { scroll-snap-align: start; padding: 14px; }
+  .day-card .day-date { margin-bottom: 14px; white-space: normal; }
+  .day-card .catch-value { font-size: 2.4rem; }
+  .day-card .catch-range { flex-wrap: wrap; gap: 0 6px; margin: 8px 0 12px; font-size: 0.82rem; }
+  .day-signals { gap: 6px; }
+  .section-heading h2 { font-size: 1.7rem; }
+  section + section { margin-top: 44px; }
 }
 
 @media (max-width: 480px) {
@@ -284,7 +318,7 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
   .mist-meter { width: 140px; }
   .weather-details { margin-inline: 2px; }
   .weather-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-  .season-chart { padding: 10px 20px 20px; border-radius: 24px; background: var(--panel-soft); }
+  .chart-card { padding: 18px 22px 14px; border-radius: 24px; }
 }
 
 @media (min-width: 1280px) {
@@ -379,3 +413,44 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 .modal-secondary { border: 1px solid var(--line); color: var(--muted); background: transparent; }
 .modal-primary:hover { background: #87e5e1; }
 .modal-secondary:hover { color: var(--ink); border-color: var(--muted); }
+
+/* Season review ------------------------------------------------------- */
+.season-intro .kicker { margin: 0 0 10px; color: var(--cyan); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.15em; text-transform: uppercase; }
+.season-intro h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(2.1rem, 6vw, 3.2rem); font-weight: 500; line-height: 1.05; }
+.season-intro .lede { max-width: 62ch; margin: 14px 0 18px; color: var(--muted); }
+.season-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.season-stats span { padding: 7px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 0.8rem; }
+.season-stats strong { color: var(--ink); }
+.notice { max-width: 62ch; margin: 14px 0 0; padding: 12px 14px; border-left: 3px solid var(--amber); border-radius: 6px; background: rgba(240, 179, 77, 0.07); color: var(--ink); font-size: 0.88rem; }
+.notice a, .empty-state a, .method-body a { color: var(--cyan); }
+.chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 10px; color: var(--muted); font-size: 0.85rem; }
+.chart-controls label { display: inline-flex; align-items: center; gap: 8px; }
+.chart-controls select { min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: var(--panel); font: inherit; }
+.chart-controls input[type="checkbox"] { width: 18px; height: 18px; accent-color: #b59cf0; }
+.ghost-button { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--cyan); background: transparent; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.ghost-button:hover, .ghost-button:focus-visible { border-color: var(--cyan); }
+.table-scroll { overflow-x: auto; border-radius: 14px; background: var(--panel-soft); }
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.data-table th, .data-table td { padding: 9px 12px; border-bottom: 1px solid rgba(145, 168, 170, 0.1); text-align: right; white-space: nowrap; }
+.data-table thead th { position: sticky; top: 0; color: var(--muted); background: var(--panel); font-size: 0.74rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+.data-table th:first-child { position: sticky; left: 0; z-index: 1; text-align: left; background: var(--panel-soft); }
+.data-table thead th:first-child { z-index: 2; background: var(--panel); }
+.data-table tbody th { font-weight: 600; }
+.data-table small { display: block; color: var(--dim); font-size: 0.7rem; }
+.data-table .missing { color: var(--dim); }
+.data-table .observed { color: var(--ink); font-weight: 700; }
+.day-table { min-width: 720px; }
+#day-table { max-height: 70vh; overflow: auto; }
+.scores-table .score-era5 th { color: #b59cf0; }
+.scores-table small { display: inline; }
+.scores-table .score-typical th { color: var(--cyan); }
+.table-note { max-width: 70ch; margin: 10px 0 0; color: var(--dim); font-size: 0.78rem; }
+.method-notes { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.method-notes summary { min-height: 52px; display: flex; align-items: center; justify-content: space-between; color: var(--ink); font-weight: 650; cursor: pointer; list-style: none; }
+.method-notes summary::-webkit-details-marker { display: none; }
+.method-notes summary::after { content: "+"; color: var(--cyan); font-size: 1.25rem; }
+.method-notes[open] summary::after { content: "−"; }
+.method-body { max-width: 72ch; padding-bottom: 14px; color: var(--muted); font-size: 0.9rem; }
+.method-body strong { color: var(--ink); }
+.season-page section + section { margin-top: 44px; }
+
