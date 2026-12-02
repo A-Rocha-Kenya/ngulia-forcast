@@ -1,6 +1,6 @@
-import { loadSandbox } from "./sandbox.js?v=2";
+import { loadSandbox } from "./sandbox.js?v=3";
 import { updateForecastVisuals } from "./card-animation.js";
-import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=2";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=3";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
@@ -71,11 +71,12 @@ function setLive(day, session) {
 
   const phase = moonPhase(day.moon_days_from_new_moon);
   const label = day.date === session.date ? `${session.label} · ` : "";
+  const ahead = Math.round((parseDate(day.date) - parseDate(session.date)) / 86400000);
   document.querySelector("#primary-date").textContent = `${label}${nightLabel(day.date)}`;
   document.querySelector("#primary-catch").textContent = whole.format(day.expected_catch);
   document.querySelector("#catch-range").textContent = `Likely range ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds`;
   document.querySelector("#catch-range").setAttribute("aria-label", `50% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds`);
-  document.querySelector("#catch-context").textContent = `Higher than ${whole.format(day.historical_percentile)}% of historical catches around this date.`;
+  document.querySelector("#catch-context").textContent = `Higher than ${whole.format(day.historical_percentile)}% of historical catches around this date.${ahead >= 3 ? ` Forecast ${ahead} nights ahead: weather is less certain.` : ""}`;
   document.querySelector("#moon-icon").innerHTML = moonSymbol(day.moon_days_from_new_moon);
   document.querySelector("#moon-phase").textContent = phase.label;
   document.querySelector("#mist-value").textContent = whole.format(day.mist_probability_pct);
@@ -83,24 +84,34 @@ function setLive(day, session) {
   document.querySelector("#weather-grid").innerHTML = weatherMarkup(day);
 }
 
-function renderNextDays(days) {
-  const container = document.querySelector("#next-days");
-  if (!days.length) {
-    container.innerHTML = `<p class="empty-state">No live weather forecast is available for the next three ringing dates.</p>`;
-    return;
-  }
-
-  container.innerHTML = days.map(day => {
-    return `<article class="day-card">
-      <p class="day-date">${nightLabel(day.date)}</p>
-      <div class="catch-reading"><span class="catch-value">${whole.format(day.expected_catch)}</span><span class="catch-unit">birds</span></div>
-      <p class="catch-range" aria-label="50% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds"><span class="range-label">Likely range</span> ${whole.format(day.catch_low)}–${whole.format(day.catch_high)}</p>
-      <div class="day-signals">
-        <span class="day-moon">${moonSymbol(day.moon_days_from_new_moon)}</span>
-        <span class="day-mist"><strong>${whole.format(day.mist_probability_pct)}%</strong><span>mist</span></span>
-      </div>
-    </article>`;
+// Tonight plus the next five nights, chosen with the slider above the cards.
+function renderNightPicker(nights, session, onChange) {
+  const picker = document.querySelector("#night-picker");
+  const slider = document.querySelector("#night-slider");
+  const ticks = document.querySelector("#night-ticks");
+  if (nights.length < 2) { picker.hidden = true; return; }
+  picker.hidden = false;
+  picker.style.setProperty("--nights", nights.length);
+  slider.max = String(nights.length - 1);
+  const evening = date => parseDate(date).getTime() - 86400000;
+  const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
+  ticks.innerHTML = nights.map((day, index) => {
+    const name = index === 0 && day.date === session.date ? session.label : weekday.format(evening(day.date));
+    return `<button type="button" data-index="${index}" tabindex="-1" aria-hidden="true">
+      <span>${name}</span><small>${whole.format(day.expected_catch)}</small></button>`;
   }).join("");
+  const choose = index => {
+    slider.value = String(index);
+    slider.setAttribute("aria-valuetext", `Night ${nightLabel(nights[index].date)}`);
+    ticks.querySelectorAll("button").forEach(button => button.toggleAttribute("data-active", Number(button.dataset.index) === index));
+    onChange(nights[index]);
+  };
+  slider.addEventListener("input", () => choose(Number(slider.value)));
+  ticks.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (button) choose(Number(button.dataset.index));
+  });
+  choose(0);
 }
 
 function seasonRows(values, displayDate, range) {
@@ -111,6 +122,8 @@ function seasonRows(values, displayDate, range) {
 }
 
 function renderSeasonChart(values, displayDate, todayLabel) {
+  let selectedDate = displayDate;
+  let chart;
   const container = document.querySelector("#season-chart");
   const readout = document.querySelector("#season-readout");
   if (!values.length) {
@@ -129,6 +142,7 @@ function renderSeasonChart(values, displayDate, todayLabel) {
     { id: "observed", kind: "observed", value: row => row.observed_count }
   ];
   const describe = row => {
+    selectedDate = row.date;
     const parts = [`<strong>Night ${nightLabel(row.date)}</strong>`];
     if (row.expected_catch != null) parts.push(`<span class="readout-forecast">Forecast ${whole.format(row.expected_catch)} <small>(${whole.format(row.catch_low)}–${whole.format(row.catch_high)})</small></span>`);
     parts.push(`<span class="readout-typical">Typical ${whole.format(row.baseline_expected_catch)}</span>`);
@@ -139,12 +153,13 @@ function renderSeasonChart(values, displayDate, todayLabel) {
   let range = window.matchMedia("(max-width: 639px)").matches ? "near" : "season";
   const draw = () => {
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.seasonRange === range)));
-    drawCountChart(container, { rows: seasonRows(values, displayDate, range), series, today: displayDate, todayLabel,
+    chart = drawCountChart(container, { rows: seasonRows(values, displayDate, range), series, today: displayDate, todayLabel, selected: selectedDate,
       readout: describe, title: "Expected catch across the ringing season" });
   };
   buttons.forEach(button => button.addEventListener("click", () => { range = button.dataset.seasonRange; draw(); }));
   draw();
   redrawOnResize(container, draw);
+  return date => { selectedDate = date; chart?.selectDate(date); };
 }
 
 async function loadForecast() {
@@ -170,9 +185,12 @@ async function loadForecast() {
     const session = currentSession();
     const displayDate = session.date;
     const upcoming = data.forecast.filter(day => day.date >= displayDate);
-    setLive(upcoming[0], session);
-    renderNextDays(upcoming.slice(1, 6));
-    renderSeasonChart(data.season_outlook || [], displayDate, session.label);
+    const selectOnChart = renderSeasonChart(data.season_outlook || [], displayDate, session.label);
+    if (upcoming.length) {
+      renderNightPicker(upcoming.slice(0, 6), session, day => { setLive(day, session); selectOnChart?.(day.date); });
+    } else {
+      setLive(undefined, session);
+    }
     const monthDay = new Date().toLocaleDateString("en-CA", { timeZone: data.source.timezone }).slice(5);
     if (monthDay > "01-12" && monthDay < "10-20") {
       const nextStart = `${new Date().toLocaleDateString("en-CA", { timeZone: data.source.timezone }).slice(0, 4)}-10-20`;

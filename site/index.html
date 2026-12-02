@@ -7,7 +7,7 @@
     <meta name="description" content="Daily bird capture and mist forecasts for the Ngulia ringing season.">
     <title>Live forecast | Ngulia</title>
     <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=8">
+    <link rel="stylesheet" href="styles.css?v=9">
   </head>
   <body>
     <header class="site-header">
@@ -39,8 +39,12 @@
     </header>
 
     <main>
-      <section class="live-section" aria-labelledby="live-title" aria-live="polite">
-        <div class="live-cards">
+      <section class="live-section" aria-labelledby="live-title">
+        <div class="night-picker" id="night-picker" hidden>
+          <input type="range" id="night-slider" min="0" max="5" step="1" value="0" aria-label="Choose the night to show">
+          <div class="night-ticks" id="night-ticks"></div>
+        </div>
+        <div class="live-cards" aria-live="polite">
           <article class="today-card">
             <h1 class="sr-only" id="live-title">Tonight's forecast</h1>
             <p class="live-date" id="primary-date">Tonight</p>
@@ -69,13 +73,6 @@
           <summary>Weather details</summary>
           <div class="weather-grid" id="weather-grid"></div>
         </details>
-      </section>
-
-      <section class="next-section" aria-labelledby="next-title">
-        <div class="section-heading">
-          <h2 id="next-title">Next nights</h2>
-        </div>
-        <div id="next-days" class="next-days"></div>
       </section>
 
       <section class="season-section" aria-labelledby="season-title">
@@ -117,6 +114,6 @@
       </form>
     </dialog>
 
-    <script src="app.js?v=11" type="module"></script>
+    <script src="app.js?v=12" type="module"></script>
   </body>
 </html>

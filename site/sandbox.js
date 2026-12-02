@@ -60,7 +60,7 @@ export async function loadSandbox() {
   document.querySelector("#live-title").textContent = "Your scenario";
   document.querySelector(".moon-signal").hidden = true;
   document.querySelector(".weather-details").hidden = true;
-  document.querySelector(".next-section").hidden = true;
+  document.querySelector(".night-picker").hidden = true;
   document.querySelector(".season-section").hidden = true;
   const section = document.createElement("section");
   section.className = "sandbox-controls";
