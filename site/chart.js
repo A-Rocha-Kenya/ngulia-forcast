@@ -4,6 +4,39 @@ const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const shortDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 const monthName = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
 const parseDate = value => new Date(`${value}T12:00:00Z`);
+const dayMs = 86400000;
+const weekday = new Intl.DateTimeFormat("en", { weekday: "short", timeZone: "UTC" });
+
+// A ringing session runs from the evening before to about 08:00 and is named by
+// its morning date, matching the counts file and the training data.
+export const SITE_TIMEZONE = "Africa/Nairobi";
+export const SESSION_ROLLOVER_HOUR = 10;
+
+export function addDays(date, days) {
+  return new Date(parseDate(date).getTime() + days * dayMs).toISOString().slice(0, 10);
+}
+
+// The night the page should lead with: after 10:00 in Kenya, the coming night.
+export function currentSession(now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: SITE_TIMEZONE,
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" })
+    .formatToParts(now).map(part => [part.type, part.value]));
+  const date = `${parts.year}-${parts.month}-${parts.day}`;
+  const hour = Number(parts.hour);
+  return { date: hour >= SESSION_ROLLOVER_HOUR ? addDays(date, 1) : date,
+    label: hour >= SESSION_ROLLOVER_HOUR || hour < 5 ? "Tonight" : "Last night" };
+}
+
+// "Tue 1 → Wed 2 Dec" for the night ending on the morning of `date`.
+export function nightLabel(date, { short = false } = {}) {
+  const morning = parseDate(date);
+  const evening = parseDate(addDays(date, -1));
+  const sameMonth = evening.getUTCMonth() === morning.getUTCMonth();
+  const month = monthName.format(morning);
+  if (short) return sameMonth ? `${evening.getUTCDate()}→${morning.getUTCDate()} ${month}` : `${evening.getUTCDate()} ${monthName.format(evening)}→${morning.getUTCDate()} ${month}`;
+  return `${weekday.format(evening)} ${evening.getUTCDate()}${sameMonth ? "" : ` ${monthName.format(evening)}`} → ${weekday.format(morning)} ${morning.getUTCDate()} ${month}`;
+}
+
 const escape = value => String(value).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]);
 
 function niceMax(value) {
@@ -31,7 +64,7 @@ function dateTicks(rows, x, plotWidth) {
  * series: [{ id, label, kind: "line" | "range" | "observed", value(row), low(row), high(row),
  *            offset (px, for side-by-side ranges), hollow(row) }]
  */
-export function drawCountChart(container, { rows, series, today, selected, readout, title, height }) {
+export function drawCountChart(container, { rows, series, today, todayLabel = "Today", selected, readout, title, height }) {
   if (!rows.length) {
     container.innerHTML = `<p class="empty-state">No dates to show.</p>`;
     return;
@@ -60,7 +93,7 @@ export function drawCountChart(container, { rows, series, today, selected, reado
   const todayIndex = rows.findIndex(row => row.date === today);
   const todayMarker = todayIndex < 0 ? "" :
     `<line class="today-line" x1="${x(todayIndex)}" x2="${x(todayIndex)}" y1="${margin.top}" y2="${margin.top + plotHeight}"></line>
-     <text class="today-label" x="${x(todayIndex)}" y="${margin.top - 8}" text-anchor="middle">Today</text>`;
+     <text class="today-label" x="${x(todayIndex)}" y="${margin.top - 8}" text-anchor="middle">${escape(todayLabel)}</text>`;
 
   const marks = series.map(s => {
     if (s.kind === "line") {

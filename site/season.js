@@ -1,8 +1,7 @@
-import { drawCountChart, legendMarkup, redrawOnResize } from "./chart.js?v=1";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=2";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const twoDecimals = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fullDate = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
 const parseDate = value => new Date(`${value}T12:00:00Z`);
 const leads = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -62,7 +61,7 @@ function renderScores(days) {
   const signed = value => value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${whole.format(Math.abs(value))}`;
   container.innerHTML = `<div class="table-scroll"><table class="data-table scores-table">
     <thead><tr><th scope="col">Prediction</th><th scope="col">Dates</th><th scope="col">Mean error</th>
-      <th scope="col">Bias</th><th scope="col">Inside 80% range</th><th scope="col">Mist Brier</th></tr></thead>
+      <th scope="col">Bias</th><th scope="col">Inside likely range</th><th scope="col">Mist Brier</th></tr></thead>
     <tbody>${scoreRows(days).map(row => `<tr class="score-${row.id.replace(/_\d$/, "")}">
       <th scope="row">${escape(row.label)}</th><td>${row.n}</td><td>${fmt(row.mae)}</td><td>${signed(row.bias)}</td>
       <td>${fmt(row.coverage, whole, "%")}</td><td>${row.brier == null ? "—" : `${twoDecimals.format(row.brier)} <small>(${row.mistN})</small>`}</td></tr>`).join("")}
@@ -74,13 +73,13 @@ function renderTable(days, reviewEnd) {
   const columns = [["era5", "ERA5"], ...[0, 1, 3, 7].map(lead => [`lead_${lead}`, lead === 0 ? "Same day" : `${lead} d ahead`])];
   const rows = days.filter(day => day.date <= reviewEnd).reverse();
   const cell = prediction => prediction
-    ? `<td title="80% range ${whole.format(prediction.catch_low)}–${whole.format(prediction.catch_high)}">${whole.format(prediction.expected_catch)}<small>${whole.format(prediction.mist_probability_pct)}% mist</small></td>`
+    ? `<td title="Likely range (50%) ${whole.format(prediction.catch_low)}–${whole.format(prediction.catch_high)}">${whole.format(prediction.expected_catch)}<small>${whole.format(prediction.mist_probability_pct)}% mist</small></td>`
     : `<td class="missing">—</td>`;
   document.querySelector("#day-table").innerHTML = `<table class="data-table day-table">
-    <thead><tr><th scope="col">Date</th><th scope="col">Ringed</th><th scope="col">Mist seen</th>
+    <thead><tr><th scope="col">Night</th><th scope="col">Ringed</th><th scope="col">Mist seen</th>
       ${columns.map(([, label]) => `<th scope="col">${label}</th>`).join("")}<th scope="col">Typical</th></tr></thead>
     <tbody>${rows.map(day => `<tr>
-      <th scope="row">${fullDate.format(parseDate(day.date))}</th>
+      <th scope="row">${nightLabel(day.date, { short: true })}</th>
       <td class="observed">${day.observed_count == null ? "—" : whole.format(day.observed_count)}${day.net_site && day.net_site !== "front_bush" ? `<small>${escape(day.net_site.replace("_", " "))}</small>` : ""}${day.notes ? `<small title="${escape(day.notes)}">note</small>` : ""}</td>
       <td>${escape(day.mist_observed || "—")}</td>
       ${columns.map(([id]) => cell(day.predictions[id])).join("")}
@@ -102,7 +101,7 @@ function downloadCsv(days, season) {
   URL.revokeObjectURL(link.href);
 }
 
-function renderChart(days, season, today) {
+function renderChart(days, season, today, todayLabel) {
   const container = document.querySelector("#review-chart");
   const leadSelect = document.querySelector("#lead-select");
   const era5Toggle = document.querySelector("#show-era5");
@@ -142,7 +141,7 @@ function renderChart(days, season, today) {
     ];
     const readout = day => {
       selected = day.date;
-      const parts = [`<strong>${fullDate.format(parseDate(day.date))}</strong>`];
+      const parts = [`<strong>Night ${nightLabel(day.date)}</strong>`];
       if (day.observed_count != null) parts.push(`<span class="readout-observed">Ringed ${whole.format(day.observed_count)}${day.mist_observed ? ` · mist ${escape(day.mist_observed)}` : ""}</span>`);
       const describe = (row, label, cls) => row && parts.push(`<span class="${cls}">${label} ${whole.format(row.expected_catch)} <small>(${whole.format(row.catch_low)}–${whole.format(row.catch_high)}, ${whole.format(row.mist_probability_pct)}% mist)</small></span>`);
       describe(day.predictions[source], leadLabel(lead), "readout-lead");
@@ -151,7 +150,7 @@ function renderChart(days, season, today) {
       parts.push(`<span class="readout-typical">Typical ${whole.format(day.baseline_expected_catch)}</span>`);
       document.querySelector("#review-readout").innerHTML = parts.join("");
     };
-    drawCountChart(container, { rows, series, today, selected, readout, title: "Birds ringed and predicted catch this season" });
+    drawCountChart(container, { rows, series, today, todayLabel, selected, readout, title: "Birds ringed and predicted catch this season" });
   };
   buttons.forEach(button => button.addEventListener("click", () => { range = button.dataset.range; draw(); }));
   leadSelect.addEventListener("change", draw);
@@ -163,7 +162,8 @@ function renderChart(days, season, today) {
 async function load() {
   try {
     const [season, live] = await Promise.all([fetchJson("data/season.json"), fetchJson("data/forecast.json").catch(() => null)]);
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+    const session = currentSession();
+    const today = session.date;
     const days = joinDays(season, live);
     document.querySelector("#season-label").textContent = `${season.season}–${String(season.season + 1).slice(-2)} ringing season`;
     const observed = days.filter(day => day.observed_count != null);
@@ -177,7 +177,7 @@ async function load() {
       document.querySelector("#season-stats").insertAdjacentHTML("afterend",
         `<p class="notice">No counts entered yet for this season. Add each morning's total to <a href="${countsUrl}"><code>raw-data/season_counts.csv</code></a> to compare.</p>`);
     }
-    renderChart(days, season, today);
+    renderChart(days, season, today, session.label);
     renderScores(days);
     renderTable(days, season.review_end);
     document.querySelector("#download-csv").addEventListener("click", () => downloadCsv(days, season));

@@ -42,8 +42,8 @@
       <section class="live-section" aria-labelledby="live-title" aria-live="polite">
         <div class="live-cards">
           <article class="today-card">
-            <h1 class="sr-only" id="live-title">Today</h1>
-            <p class="live-date" id="primary-date">Today</p>
+            <h1 class="sr-only" id="live-title">Tonight's forecast</h1>
+            <p class="live-date" id="primary-date">Tonight</p>
             <div class="catch-reading">
               <span class="catch-value" id="primary-catch">—</span>
               <span class="catch-unit">birds expected</span>
@@ -73,7 +73,7 @@
 
       <section class="next-section" aria-labelledby="next-title">
         <div class="section-heading">
-          <h2 id="next-title">Next days</h2>
+          <h2 id="next-title">Next nights</h2>
         </div>
         <div id="next-days" class="next-days"></div>
       </section>
@@ -82,7 +82,7 @@
         <div class="section-heading chart-heading">
           <h2 id="season-title">This season</h2>
           <div class="segmented" role="group" aria-label="Chart range">
-            <button type="button" data-season-range="near" aria-pressed="false">Around today</button>
+            <button type="button" data-season-range="near" aria-pressed="false">Around now</button>
             <button type="button" data-season-range="season" aria-pressed="false">Whole season</button>
           </div>
         </div>
@@ -117,6 +117,6 @@
       </form>
     </dialog>
 
-    <script src="app.js?v=10" type="module"></script>
+    <script src="app.js?v=11" type="module"></script>
   </body>
 </html>

@@ -23,6 +23,8 @@ for (year in 2014:2023) {
       observed = total_birds_ringed, predicted,
       low = qnbinom(0.1, mu = predicted, size = theta),
       high = qnbinom(0.9, mu = predicted, size = theta),
+      low_50 = qnbinom(0.25, mu = predicted, size = theta),
+      high_50 = qnbinom(0.75, mu = predicted, size = theta),
       deviance = 2 * (if_else(observed == 0, 0, observed * log(pmax(observed, 1) / predicted)) - observed + predicted),
       log_loss = -dnbinom(observed, mu = predicted, size = theta, log = TRUE))
   cli_alert_info("Validated {year} using training through {max(train$season)}")
@@ -34,7 +36,9 @@ scores <- predictions |>
   summarise(dates = n(), seasons = n_distinct(season),
     mean_absolute_error = mean(abs(observed - predicted)),
     mean_poisson_deviance = mean(deviance), observed_mean = mean(observed),
-    predicted_mean = mean(predicted), interval_80_coverage = mean(observed >= low & observed <= high),
+    predicted_mean = mean(predicted),
+    interval_50_coverage = mean(observed >= low_50 & observed <= high_50),
+    interval_80_coverage = mean(observed >= low & observed <= high),
     mean_negative_binomial_log_loss = mean(log_loss))
 season_scores <- predictions |> group_by(season) |>
   summarise(dates = n(), observed_total = sum(observed), predicted_total = sum(predicted),

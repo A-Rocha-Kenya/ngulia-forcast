@@ -1,24 +1,16 @@
 import { loadSandbox } from "./sandbox.js?v=2";
 import { updateForecastVisuals } from "./card-animation.js";
-import { drawCountChart, legendMarkup, redrawOnResize } from "./chart.js?v=1";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=2";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
 const dayMonth = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
-const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const chartDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const exploreMode = /\/explore\/(?:index\.html)?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get("demo") === "1";
 document.querySelectorAll(exploreMode ? "#nav-explore, #mobile-nav-explore" : "#nav-live, #mobile-nav-live").forEach(link => link.setAttribute("aria-current", "page"));
 document.title = `${exploreMode ? "Explore forecast" : "Live forecast"} | Ngulia`;
 
 const parseDate = value => new Date(`${value}T12:00:00Z`);
-
-function ringingDate(value) {
-  const date = parseDate(value);
-  const day = date.getUTCDate();
-  const suffix = day >= 11 && day <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[day % 10] || "th");
-  return longDate.format(date).replace(" ", ", ").replace(String(day), `${day}${suffix} of`);
-}
 
 function moonPhase(signedDays) {
   const distance = Math.abs(signedDays);
@@ -64,7 +56,7 @@ function weatherMarkup(day) {
   return items.map(([label, value]) => `<div class="weather-item"><span>${label}</span><strong>${value}</strong></div>`).join("");
 }
 
-function setLive(day, notToday = false) {
+function setLive(day, session) {
   updateForecastVisuals(day?.expected_catch ?? 0, day?.mist_probability_pct ?? 0);
   if (!day) {
     document.querySelector("#primary-date").textContent = "Outside the forecast window";
@@ -78,10 +70,11 @@ function setLive(day, notToday = false) {
   }
 
   const phase = moonPhase(day.moon_days_from_new_moon);
-  document.querySelector("#primary-date").textContent = notToday ? ringingDate(day.date) : "Today";
+  const label = day.date === session.date ? `${session.label} · ` : "";
+  document.querySelector("#primary-date").textContent = `${label}${nightLabel(day.date)}`;
   document.querySelector("#primary-catch").textContent = whole.format(day.expected_catch);
   document.querySelector("#catch-range").textContent = `Likely range ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds`;
-  document.querySelector("#catch-range").setAttribute("aria-label", `80% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds`);
+  document.querySelector("#catch-range").setAttribute("aria-label", `50% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds`);
   document.querySelector("#catch-context").textContent = `Higher than ${whole.format(day.historical_percentile)}% of historical catches around this date.`;
   document.querySelector("#moon-icon").innerHTML = moonSymbol(day.moon_days_from_new_moon);
   document.querySelector("#moon-phase").textContent = phase.label;
@@ -99,9 +92,9 @@ function renderNextDays(days) {
 
   container.innerHTML = days.map(day => {
     return `<article class="day-card">
-      <p class="day-date">${ringingDate(day.date)}</p>
+      <p class="day-date">${nightLabel(day.date)}</p>
       <div class="catch-reading"><span class="catch-value">${whole.format(day.expected_catch)}</span><span class="catch-unit">birds</span></div>
-      <p class="catch-range" aria-label="80% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds"><span class="range-label">Likely range</span> ${whole.format(day.catch_low)}–${whole.format(day.catch_high)}</p>
+      <p class="catch-range" aria-label="50% likely range: ${whole.format(day.catch_low)}–${whole.format(day.catch_high)} birds"><span class="range-label">Likely range</span> ${whole.format(day.catch_low)}–${whole.format(day.catch_high)}</p>
       <div class="day-signals">
         <span class="day-moon">${moonSymbol(day.moon_days_from_new_moon)}</span>
         <span class="day-mist"><strong>${whole.format(day.mist_probability_pct)}%</strong><span>mist</span></span>
@@ -117,7 +110,7 @@ function seasonRows(values, displayDate, range) {
   return values.slice(Math.max(0, todayIndex - 10), Math.min(values.length, Math.max(lastForecast, todayIndex + 14) + 1));
 }
 
-function renderSeasonChart(values, displayDate) {
+function renderSeasonChart(values, displayDate, todayLabel) {
   const container = document.querySelector("#season-chart");
   const readout = document.querySelector("#season-readout");
   if (!values.length) {
@@ -126,7 +119,7 @@ function renderSeasonChart(values, displayDate) {
   }
   const hasObserved = values.some(row => row.observed_count != null);
   document.querySelector("#season-legend").innerHTML = legendMarkup([
-    ["range", "forecast", "Forecast with 80% range"],
+    ["range", "forecast", "Forecast with likely range (50%)"],
     ["line", "typical", "Typical weather"],
     ...(hasObserved ? [["observed", "observed", "Birds ringed"]] : [])
   ]);
@@ -136,7 +129,7 @@ function renderSeasonChart(values, displayDate) {
     { id: "observed", kind: "observed", value: row => row.observed_count }
   ];
   const describe = row => {
-    const parts = [`<strong>${chartDate.format(parseDate(row.date))}</strong>`];
+    const parts = [`<strong>Night ${nightLabel(row.date)}</strong>`];
     if (row.expected_catch != null) parts.push(`<span class="readout-forecast">Forecast ${whole.format(row.expected_catch)} <small>(${whole.format(row.catch_low)}–${whole.format(row.catch_high)})</small></span>`);
     parts.push(`<span class="readout-typical">Typical ${whole.format(row.baseline_expected_catch)}</span>`);
     if (row.observed_count != null) parts.push(`<span class="readout-observed">Ringed ${whole.format(row.observed_count)}</span>`);
@@ -146,7 +139,7 @@ function renderSeasonChart(values, displayDate) {
   let range = window.matchMedia("(max-width: 639px)").matches ? "near" : "season";
   const draw = () => {
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.seasonRange === range)));
-    drawCountChart(container, { rows: seasonRows(values, displayDate, range), series, today: displayDate,
+    drawCountChart(container, { rows: seasonRows(values, displayDate, range), series, today: displayDate, todayLabel,
       readout: describe, title: "Expected catch across the ringing season" });
   };
   buttons.forEach(button => button.addEventListener("click", () => { range = button.dataset.seasonRange; draw(); }));
@@ -173,15 +166,16 @@ async function loadForecast() {
     } else {
       document.querySelector("#update-label").textContent = `Forecast starts ${dayMonth.format(parseDate(data.status.next_season_start))}`;
     }
-    // Show today's row; if updates have stalled, skip forecast dates already past.
-    const displayDate = new Date().toLocaleDateString("en-CA", { timeZone: data.source.timezone });
+    // Lead with the coming ringing night; if updates have stalled, skip nights already past.
+    const session = currentSession();
+    const displayDate = session.date;
     const upcoming = data.forecast.filter(day => day.date >= displayDate);
-    setLive(upcoming[0], upcoming[0] && upcoming[0].date !== displayDate);
+    setLive(upcoming[0], session);
     renderNextDays(upcoming.slice(1, 6));
-    renderSeasonChart(data.season_outlook || [], displayDate);
-    const monthDay = displayDate.slice(5);
+    renderSeasonChart(data.season_outlook || [], displayDate, session.label);
+    const monthDay = new Date().toLocaleDateString("en-CA", { timeZone: data.source.timezone }).slice(5);
     if (monthDay > "01-12" && monthDay < "10-20") {
-      const nextStart = `${displayDate.slice(0, 4)}-10-20`;
+      const nextStart = `${new Date().toLocaleDateString("en-CA", { timeZone: data.source.timezone }).slice(0, 4)}-10-20`;
       document.querySelector("#season-modal-message").textContent = `The ringing season runs from 20 October to 12 January. The next season starts ${chartDate.format(parseDate(nextStart))}.`;
       document.querySelector("#season-modal").showModal();
     }

@@ -61,8 +61,8 @@ verification$season <- 2023
 verification$bush_period <- reference$bush_period
 expected <- as.numeric(predict(fit, verification, type = "response", discrete = FALSE))
 write_json(list(input = verification |> select(all_of(variables)), expected = expected,
-  low = qnbinom(0.1, mu = expected, size = fit$family$getTheta(TRUE)),
-  high = qnbinom(0.9, mu = expected, size = fit$family$getTheta(TRUE))),
+  low = qnbinom(0.25, mu = expected, size = fit$family$getTheta(TRUE)),
+  high = qnbinom(0.75, mu = expected, size = fit$family$getTheta(TRUE))),
   here("count", "intermediate-data", "javascript_reference.json"),
   auto_unbox = TRUE, digits = 16, dataframe = "rows")
 cat("Exported count effects, mist weights and prediction references.\n")

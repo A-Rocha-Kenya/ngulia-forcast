@@ -65,10 +65,13 @@ export function countQuantile(probability, mean, theta) {
   return high;
 }
 
+// The published "likely range" is the central 50% of daily catches.
+export const RANGE_PROBABILITIES = [0.25, 0.75];
+
 export function predictCount(model, input) {
   const mean = countMean(model, input);
-  return { expected_catch: mean, catch_low: countQuantile(0.1, mean, model.theta),
-    catch_high: countQuantile(0.9, mean, model.theta) };
+  return { expected_catch: mean, catch_low: countQuantile(RANGE_PROBABILITIES[0], mean, model.theta),
+    catch_high: countQuantile(RANGE_PROBABILITIES[1], mean, model.theta) };
 }
 
 export function mistProbability(model, hours) {

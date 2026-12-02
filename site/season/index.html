@@ -96,11 +96,12 @@
         <details class="method-notes">
           <summary id="method-title">How these numbers are made</summary>
           <div class="method-body">
+            <p>Each forecast covers one <strong>ringing night</strong>, named by its morning: mist from 21:00 the evening before to 08:00, and catch weather from midnight to 08:00. After 10:00 Kenya time the pages move on to the coming night.</p>
             <p><strong>Birds ringed</strong> come from <a href="https://github.com/A-Rocha-Kenya/ngulia-forcast/blob/main/raw-data/season_counts.csv"><code>raw-data/season_counts.csv</code></a>: birds ringed each morning, excluding swallows, the quantity the count model predicts. Dates marked as back bush or mixed are shown but left out of the scores, because the forecast assumes front-bush nets.</p>
             <p><strong>Issued forecasts</strong> are rebuilt at every update rather than archived. Open-Meteo's Previous Runs API keeps the ECMWF IFS 0.25° forecast made 1–7 days before each hour; the current model is applied to that weather. Forecasts made 8–14 days ahead are not kept, and rebuilt values can differ slightly from what the site showed at the time (update time, model changes).</p>
             <p><strong>ERA5 re-prediction</strong> applies the model to ERA5 reanalysis weather, the weather source used for training, available about five days after the date. Its error is the model's own error with near-perfect weather; the gap between it and the issued forecasts is the cost of weather-forecast error.</p>
             <p><strong>Typical weather</strong> is the model with median historical weather, i.e. season timing and moon only, a benchmark any forecast should beat.</p>
-            <p>Ranges are 80% predictive count ranges: about 8 in 10 observed counts should fall inside if the model is well calibrated. Mist scores use the Brier score (0 is perfect; always saying 50% scores 0.25), counting light or good mist as mist.</p>
+            <p>Likely ranges are the central 50% of the predicted catch distribution: about half of observed counts should fall inside, and half outside, if the model is well calibrated. They describe day-to-day variation, not uncertainty in the weather forecast. Mist scores use the Brier score (0 is perfect; always saying 50% scores 0.25), counting light or good mist as mist.</p>
           </div>
         </details>
       </section>
@@ -114,6 +115,6 @@
       </a>
     </footer>
 
-    <script src="season.js?v=1" type="module"></script>
+    <script src="season.js?v=2" type="module"></script>
   </body>
 </html>

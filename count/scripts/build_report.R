@@ -33,7 +33,7 @@ score_table <- function(x, columns) {
       value <- x[[column]][i]
       tags$td(if (is.numeric(value)) {
         if (column %in% c("dates", "seasons", "calibration_dates", "ranked_seasons", "horizon", "improved_seasons")) format(value, trim = TRUE)
-        else if (column == "interval_80_coverage") sprintf("%.1f%%", 100 * value)
+        else if (column %in% c("interval_50_coverage", "interval_80_coverage")) sprintf("%.1f%%", 100 * value)
         else sprintf("%.2f", value)
       } else as.character(value))
     }))))))
@@ -207,9 +207,9 @@ page <- tags$html(lang = "en", tags$head(tags$meta(charset = "utf-8"),
         tags$p("Average distance between the predicted and observed catch, ignoring the direction of the error.")),
       tags$div(tags$p("Average predicted / observed"), tags$strong(sprintf("%.0f / %.0f", scores$predicted_mean, scores$observed_mean)),
         tags$p(sprintf("Predictions average %.0f%% above the recorded daily catch across the test dates.", 100 * (scores$predicted_mean / scores$observed_mean - 1)))),
-      tags$div(tags$p("Days inside the 80% range"), tags$strong(sprintf("%.1f%%", 100 * scores$interval_80_coverage)),
-        tags$p("An 80% range aims to include about 8 out of 10 catches. Here it includes slightly more."))),
-    tags$p("The average error is large compared with the average observed catch. The forecast gives a broad expectation, and substantial misses remain possible. Covering more than 80% of observations does not by itself show that the ranges are precise or well calibrated."),
+      tags$div(tags$p("Days inside the likely range"), tags$strong(sprintf("%.1f%%", 100 * scores$interval_50_coverage)),
+        tags$p("The website's likely range is the central 50% of predicted catches, so it aims to include about half of them. Here it includes slightly more."))),
+    tags$p("The average error is large compared with the average observed catch. The forecast gives a broad expectation, and substantial misses remain possible. Covering about half of observations, as intended, does not by itself show that the ranges are precise; the 80% coverage in the table below is a second check."),
     tags$h3("Does it get the seasonal totals right?"),
     tags$p("The lines below sum predictions and observations over the same ringing dates in each test season. They show whether the model carries the catch level forward successfully when it has not seen that season's catches."),
     chart(forecast_totals, 420),
@@ -222,7 +222,7 @@ page <- tags$html(lang = "en", tags$head(tags$meta(charset = "utf-8"),
     tags$details(tags$summary("Detailed validation scores"),
       score_table(scores, c(dates = "Dates", seasons = "Seasons", mean_absolute_error = "Mean absolute error (birds)",
         mean_poisson_deviance = "Poisson deviance", observed_mean = "Observed mean", predicted_mean = "Predicted mean",
-        interval_80_coverage = "80% range coverage")),
+        interval_50_coverage = "50% range coverage", interval_80_coverage = "80% range coverage")),
       tags$p("Mean absolute error is the average absolute difference in birds. Poisson deviance is an additional score for error in the expected count; smaller is better. Its name does not change the model's negative-binomial fitting distribution.")),
     tags$div(class = "report-note", tags$strong("What this test still leaves to check"),
       tags$p("We used historical ERA5 weather, rather than weather forecasts issued before each ringing day. This tests the count model with reconstructed weather inputs, so it does not measure errors introduced by the live weather forecast. The historical record also informed model selection; it is not an untouched final test.")),
@@ -232,9 +232,10 @@ page <- tags$html(lang = "en", tags$head(tags$meta(charset = "utf-8"),
     tags$h3("An expected count is not a promise"),
     tags$p("A forecast of 500 birds means an expected catch of 500 under those inputs. It does not mean the model expects every similar day to produce exactly 500. The example below shows the distribution of possible catches around that mean."),
     chart(pmf_plot, 320),
-    tags$p(sprintf("In this illustration, an expected count of 500 gives a central 80%% range of about %.0f–%.0f birds. The wide, asymmetric range reflects the variation in catches learned from the records.",
+    tags$p(sprintf("In this illustration, an expected count of 500 gives a central 50%% range of about %.0f–%.0f birds (80%%: %.0f–%.0f). The wide, asymmetric range reflects the variation in catches learned from the records.",
+      qnbinom(0.25, mu = 500, size = theta), qnbinom(0.75, mu = 500, size = theta),
       qnbinom(0.1, mu = 500, size = theta), qnbinom(0.9, mu = 500, size = theta))),
-    tags$p("The website's 80% range includes this fitted day-to-day count variability. It does not include uncertainty in the weather forecast, fitted coefficients or the baseline for a future season. The full-season reference curve uses median training weather, so it shows a typical-weather pattern rather than a weather forecast for every day."),
+    tags$p("The website's likely range (central 50%) includes this fitted day-to-day count variability. It does not include uncertainty in the weather forecast, fitted coefficients or the baseline for a future season. The full-season reference curve uses median training weather, so it shows a typical-weather pattern rather than a weather forecast for every day."),
     tags$h3("The next check: follow a new season"),
     tags$p("For a new season, we need to match each archived forecast as issued with the recorded catch on days when ringing actually takes place. We can then check daily errors, whether predictions remain systematically high or low, and how often catches fall inside the published range. That will assess the weather forecast and count model together under operational conditions."),
     tags$p(tags$span("The published forecast uses historical records through 2023 and does not adjust its annual baseline from live catches. Experiments with annual updates, alternative baselines, previous-morning rain and neural networks are described in "),
