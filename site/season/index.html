@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <base href="../">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071117">
+    <meta name="description" content="How the Ngulia catch and mist forecasts compare with birds ringed this season.">
+    <title>Season review | Ngulia</title>
+    <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css?v=8">
+  </head>
+  <body class="season-page">
+    <header class="site-header">
+      <div class="site-header-inner">
+        <a class="brand" href="./" aria-label="Ngulia forecast home">
+          <span class="brand-glow" aria-hidden="true"></span>
+          <span class="brand-text"><strong>Ngulia</strong><span>Bird Migration Project</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main navigation">
+          <a id="nav-live" href="./">Live</a>
+          <a href="season/" aria-current="page">Season</a>
+          <a id="nav-explore" href="explore/">Explore</a>
+          <a href="count/">Count model</a>
+          <a href="mist/">Mist model</a>
+        </nav>
+        <details class="mobile-nav">
+          <summary aria-label="Open forecast menu"><span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span></summary>
+          <nav class="mobile-nav-panel" aria-label="Mobile navigation">
+            <span class="mobile-nav-label">Forecast</span>
+            <a id="mobile-nav-live" href="./">Live</a>
+            <a href="season/" aria-current="page">Season</a>
+            <a id="mobile-nav-explore" href="explore/">Explore</a>
+            <a href="count/">Count model</a>
+            <a href="mist/">Mist model</a>
+          </nav>
+        </details>
+        <div class="update-state"><span class="pulse" aria-hidden="true"></span><span id="update-label">Season review</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="season-intro" aria-labelledby="season-page-title">
+        <p class="kicker" id="season-label">Ringing season</p>
+        <h1 id="season-page-title">How the forecast is doing</h1>
+        <p class="lede">Birds ringed each morning, next to the forecasts made in the days before and a re-prediction from ERA5 weather, the reanalysis the model was trained on.</p>
+        <div class="season-stats" id="season-stats"></div>
+      </section>
+
+      <section aria-labelledby="season-chart-title">
+        <div class="section-heading chart-heading">
+          <h2 id="season-chart-title">Daily catch</h2>
+          <div class="segmented" role="group" aria-label="Chart range">
+            <button type="button" data-range="recent" aria-pressed="false">Last 3 weeks</button>
+            <button type="button" data-range="season" aria-pressed="false">Whole season</button>
+          </div>
+        </div>
+        <div class="chart-controls">
+          <label>Forecast made
+            <select id="lead-select">
+              <option value="0">the same day</option>
+              <option value="1" selected>1 day ahead</option>
+              <option value="2">2 days ahead</option>
+              <option value="3">3 days ahead</option>
+              <option value="4">4 days ahead</option>
+              <option value="5">5 days ahead</option>
+              <option value="6">6 days ahead</option>
+              <option value="7">7 days ahead</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="show-era5" checked> ERA5 re-prediction</label>
+        </div>
+        <div class="chart-card">
+          <div class="season-legend" id="review-legend"></div>
+          <div id="review-chart" class="season-chart"></div>
+          <p class="chart-readout" id="review-readout" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="scores-title">
+        <div class="section-heading">
+          <h2 id="scores-title">Scores so far</h2>
+        </div>
+        <div id="scores"></div>
+      </section>
+
+      <section aria-labelledby="days-title">
+        <div class="section-heading chart-heading">
+          <h2 id="days-title">Day by day</h2>
+          <button type="button" class="ghost-button" id="download-csv">Download CSV</button>
+        </div>
+        <div class="table-scroll" id="day-table"></div>
+      </section>
+
+      <section aria-labelledby="method-title">
+        <details class="method-notes">
+          <summary id="method-title">How these numbers are made</summary>
+          <div class="method-body">
+            <p><strong>Birds ringed</strong> come from <a href="https://github.com/A-Rocha-Kenya/ngulia-forcast/blob/main/raw-data/season_counts.csv"><code>raw-data/season_counts.csv</code></a>: birds ringed each morning, excluding swallows, the quantity the count model predicts. Dates marked as back bush or mixed are shown but left out of the scores, because the forecast assumes front-bush nets.</p>
+            <p><strong>Issued forecasts</strong> are rebuilt at every update rather than archived. Open-Meteo's Previous Runs API keeps the ECMWF IFS 0.25° forecast made 1–7 days before each hour; the current model is applied to that weather. Forecasts made 8–14 days ahead are not kept, and rebuilt values can differ slightly from what the site showed at the time (update time, model changes).</p>
+            <p><strong>ERA5 re-prediction</strong> applies the model to ERA5 reanalysis weather, the weather source used for training, available about five days after the date. Its error is the model's own error with near-perfect weather; the gap between it and the issued forecasts is the cost of weather-forecast error.</p>
+            <p><strong>Typical weather</strong> is the model with median historical weather, i.e. season timing and moon only, a benchmark any forecast should beat.</p>
+            <p>Ranges are 80% predictive count ranges: about 8 in 10 observed counts should fall inside if the model is well calibrated. Mist scores use the Brier score (0 is perfect; always saying 50% scores 0.25), counting light or good mist as mist.</p>
+          </div>
+        </details>
+      </section>
+    </main>
+
+    <footer>
+      <span>Ngulia ringing project</span>
+      <a class="github-link" href="https://github.com/A-Rocha-Kenya/ngulia-forcast" aria-label="Ngulia forecast repository on GitHub">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <span>GitHub</span>
+      </a>
+    </footer>
+
+    <script src="season.js?v=1" type="module"></script>
+  </body>
+</html>

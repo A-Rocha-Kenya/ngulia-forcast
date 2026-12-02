@@ -7,7 +7,7 @@
     <meta name="description" content="Daily bird capture and mist forecasts for the Ngulia ringing season.">
     <title>Live forecast | Ngulia</title>
     <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=7">
+    <link rel="stylesheet" href="styles.css?v=8">
   </head>
   <body>
     <header class="site-header">
@@ -18,6 +18,7 @@
         </a>
         <nav class="site-nav" aria-label="Main navigation">
           <a id="nav-live" href="./">Live</a>
+          <a href="season/">Season</a>
           <a id="nav-explore" href="explore/">Explore</a>
           <a href="count/">Count model</a>
           <a href="mist/">Mist model</a>
@@ -27,6 +28,7 @@
           <nav class="mobile-nav-panel" aria-label="Mobile navigation">
             <span class="mobile-nav-label">Forecast</span>
             <a id="mobile-nav-live" href="./">Live</a>
+            <a href="season/">Season</a>
             <a id="mobile-nav-explore" href="explore/">Explore</a>
             <a href="count/">Count model</a>
             <a href="mist/">Mist model</a>
@@ -77,14 +79,19 @@
       </section>
 
       <section class="season-section" aria-labelledby="season-title">
-        <div class="section-heading">
-          <h2 id="season-title">Entire season</h2>
+        <div class="section-heading chart-heading">
+          <h2 id="season-title">This season</h2>
+          <div class="segmented" role="group" aria-label="Chart range">
+            <button type="button" data-season-range="near" aria-pressed="false">Around today</button>
+            <button type="button" data-season-range="season" aria-pressed="false">Whole season</button>
+          </div>
         </div>
-        <div class="season-legend">
-          <span><i class="line-live"></i> Forecast</span>
-          <span><i class="line-baseline"></i> Seasonal average</span>
+        <div class="chart-card">
+          <div class="season-legend" id="season-legend"></div>
+          <div id="season-chart" class="season-chart"></div>
+          <p class="chart-readout" id="season-readout" aria-live="polite"></p>
         </div>
-        <div id="season-chart" class="season-chart"></div>
+        <a class="section-link" href="season/">How have past forecasts done? <span aria-hidden="true">→</span></a>
       </section>
     </main>
 
@@ -110,6 +117,6 @@
       </form>
     </dialog>
 
-    <script src="app.js?v=9" type="module"></script>
+    <script src="app.js?v=10" type="module"></script>
   </body>
 </html>

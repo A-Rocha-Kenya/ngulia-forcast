@@ -55,6 +55,11 @@ jobs:
       - name: Fetch weather and predict count and mist
         run: Rscript scripts/update_forecast.R
 
+      # The Season page is optional: a failure here must not block the live forecast.
+      - name: Rebuild season forecasts, ERA5 re-prediction and observed counts
+        continue-on-error: true
+        run: Rscript scripts/update_season.R
+
       - name: Include count and mist reports
         run: python scripts/publish_reports.py
 
