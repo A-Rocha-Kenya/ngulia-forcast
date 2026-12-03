@@ -1,8 +1,10 @@
 # Daily results for the current Ngulia season, used to check the forecasts.
-# date: ringing morning (YYYY-MM-DD). birds_ringed: birds ringed that morning,
-# excluding swallows (the count model's target); 0 for a session with no catch,
-# leave the row out if no ringing took place. net_site: front_bush, back_bush or
-# mixed (the forecast assumes front_bush). mist: none, light or good; leave blank
-# if not recorded. notes: free text, quoted if it contains a comma.
+# date: ringing morning (YYYY-MM-DD). birds_ringed: Palaearctic migrants ringed
+# that morning, excluding swallows and Afrotropical (local) species, the count
+# model's target; 0 for a session with no catch, leave the row out if no ringing
+# took place. net_site: front_bush, back_bush or mixed (the forecast assumes
+# front_bush). mist: none, light or good; leave blank if not recorded.
+# notes: free text, quoted if it contains a comma.
 date,birds_ringed,net_site,mist,notes
 2026-12-02,750,,,"Reported by message, excluding swallows; net site and mist not yet confirmed"
+2026-12-03,682,,light,"Mist not great, 64 ringed by dawn, rest in bush nets; plus 90 Afrotropical (not counted). European Bee-eater and Blackcap. Season so far 1,445 Palaearctic migrants, 122 local species"
