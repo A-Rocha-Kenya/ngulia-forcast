@@ -1,5 +1,5 @@
-import { loadSandbox } from "./sandbox.js?v=3";
-import { updateForecastVisuals } from "./card-animation.js";
+import { loadSandbox } from "./sandbox.js?v=4";
+import { updateForecastVisuals } from "./card-animation.js?v=2";
 import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=3";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
