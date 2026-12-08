@@ -7,10 +7,13 @@ import shutil
 root = Path(__file__).resolve().parents[1]
 github = 'https://github.com/A-Rocha-Kenya/ngulia-forcast/blob/main/'
 site = (root / 'site/index.html').read_text()
+# The live status in the header belongs to the Live page only.
+UPDATE_STATE = re.search(r'\n *<div class="update-state">.*?</div>', site).group()
 explore = root / 'site/explore'
 explore.mkdir(exist_ok=True)
 (explore / 'index.html').write_text(site.replace('<head>', '<head>\n    <base href="../">', 1)
-    .replace('Live forecast | Ngulia', 'Explore forecast | Ngulia')
+    .replace('Live forecast | Ngulia', 'Sandbox | Ngulia')
+    .replace(UPDATE_STATE, '')
     .replace('Daily bird capture and mist forecasts for the Ngulia ringing season.',
              'Explore how dates and weather change the Ngulia bird capture and mist forecasts.'))
 header = re.search(r'<header\b.*?</header>', site, re.DOTALL).group()
@@ -71,7 +74,7 @@ for model in ('count', 'mist'):
         head = re.search(r'<head>(.*?)</head>', html, re.DOTALL).group(1)
         head = re.sub(r'<style>.*?</style>', '', head, flags=re.DOTALL)
         head += '\n<link rel="icon" href="../favicon.svg?v=2" type="image/svg+xml">'
-        head += '\n<link rel="stylesheet" href="../styles.css?v=9">\n<link rel="stylesheet" href="../reports.css">'
+        head += '\n<link rel="stylesheet" href="../styles.css?v=10">\n<link rel="stylesheet" href="../reports.css">'
         body = re.search(r'<body>(.*?)</body>', html, re.DOTALL).group(1)
         label = f'{model.title()} model' if path.name == 'model.html' else f'{model.title()} model comparisons'
         body = body.replace('<main>', f'<main class="report-content"><p class="report-kicker">{label}</p>', 1)
@@ -80,7 +83,7 @@ for model in ('count', 'mist'):
         body = re.sub(r'(<script type="application/json" data-for="[^"]+">)(.*?)(</script>)', theme_widget, body, flags=re.DOTALL)
         navigation = re.sub(r'href="(?!https?://)([^"]*)"', r'href="../\1"', header)
         navigation = navigation.replace(f'href="../{model}/"', f'href="../{model}/" aria-current="page"')
-        navigation = navigation.replace('Loading…', 'Model guide')
+        navigation = navigation.replace(UPDATE_STATE, '')
         # Keep widget dependencies in the head; publish one valid document shell.
         html = f'<!doctype html>\n<html lang="en"><head>{head}</head>\n<body class="report-page">\n{navigation}\n{body}\n{footer}\n</body></html>\n'
         (destination / path.name).write_text(html)

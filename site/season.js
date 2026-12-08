@@ -1,4 +1,4 @@
-import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=3";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=4";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const twoDecimals = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -69,22 +69,6 @@ function renderScores(days) {
     <p class="table-note">Mean error is the average absolute difference in birds; bias is the average of predicted minus ringed (positive means the forecast was too high). Only front-bush dates are scored.</p>`;
 }
 
-function renderTable(days, reviewEnd) {
-  const columns = [["era5", "ERA5"], ...[0, 1, 3, 7].map(lead => [`lead_${lead}`, lead === 0 ? "Same day" : `${lead} d ahead`])];
-  const rows = days.filter(day => day.date <= reviewEnd).reverse();
-  const cell = prediction => prediction
-    ? `<td title="Likely range (50%) ${whole.format(prediction.catch_low)}–${whole.format(prediction.catch_high)}">${whole.format(prediction.expected_catch)}<small>${whole.format(prediction.mist_probability_pct)}% mist</small></td>`
-    : `<td class="missing">—</td>`;
-  document.querySelector("#day-table").innerHTML = `<table class="data-table day-table">
-    <thead><tr><th scope="col">Night</th><th scope="col">Ringed</th><th scope="col">Mist seen</th>
-      ${columns.map(([, label]) => `<th scope="col">${label}</th>`).join("")}<th scope="col">Typical</th></tr></thead>
-    <tbody>${rows.map(day => `<tr>
-      <th scope="row">${nightLabel(day.date, { short: true })}</th>
-      <td class="observed">${day.observed_count == null ? "—" : whole.format(day.observed_count)}${day.net_site && day.net_site !== "front_bush" ? `<small>${escape(day.net_site.replace("_", " "))}</small>` : ""}${day.notes ? `<small title="${escape(day.notes)}">note</small>` : ""}</td>
-      <td>${escape(day.mist_observed || "—")}</td>
-      ${columns.map(([id]) => cell(day.predictions[id])).join("")}
-      <td>${whole.format(day.baseline_expected_catch)}</td></tr>`).join("")}</tbody></table>`;
-}
 
 function downloadCsv(days, season) {
   const fields = ["expected_catch", "catch_low", "catch_high", "mist_probability_pct", "total_precipitation_00_08_mm",
@@ -105,22 +89,17 @@ function renderChart(days, season, today, todayLabel) {
   const container = document.querySelector("#review-chart");
   const leadSelect = document.querySelector("#lead-select");
   const era5Toggle = document.querySelector("#show-era5");
-  const buttons = document.querySelectorAll("[data-range]");
   const lastDate = days.reduce((last, day) => day.live || day.date <= season.review_end ? day.date : last, season.season_start);
-  let range = window.matchMedia("(max-width: 639px)").matches ? "recent" : "season";
+  // Start one week before the first count (or one week before today until counts arrive).
+  const firstCount = days.find(day => day.observed_count != null)?.date ?? today;
+  const start = new Date(parseDate(firstCount) - 7 * 864e5).toISOString().slice(0, 10);
   let selected = today;
 
   const draw = () => {
     const lead = Number(leadSelect.value);
     const source = `lead_${lead}`;
     const showEra5 = era5Toggle.checked;
-    let rows = days.filter(day => day.date <= lastDate);
-    if (range === "recent") {
-      const todayIndex = rows.findIndex(day => day.date >= today);
-      const end = todayIndex < 0 ? rows.length : todayIndex + 8;
-      rows = rows.slice(Math.max(0, end - 29), end);
-    }
-    buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.range === range)));
+    const rows = days.filter(day => day.date >= start && day.date <= lastDate);
     const hasLive = rows.some(day => day.live);
     document.querySelector("#review-legend").innerHTML = legendMarkup([
       ["observed", "observed", "Birds ringed"],
@@ -152,12 +131,14 @@ function renderChart(days, season, today, todayLabel) {
     };
     drawCountChart(container, { rows, series, today, todayLabel, selected, readout, title: "Birds ringed and predicted catch this season" });
   };
-  buttons.forEach(button => button.addEventListener("click", () => { range = button.dataset.range; draw(); }));
   leadSelect.addEventListener("change", draw);
   era5Toggle.addEventListener("change", draw);
   draw();
   redrawOnResize(container, draw);
+  return draw;
 }
+
+let redraw;
 
 async function load() {
   try {
@@ -165,7 +146,7 @@ async function load() {
     const session = currentSession();
     const today = session.date;
     const days = joinDays(season, live);
-    document.querySelector("#season-label").textContent = `${season.season}–${String(season.season + 1).slice(-2)} ringing season`;
+    document.querySelector("#track-label").textContent = `${season.season}–${String(season.season + 1).slice(-2)} ringing season`;
     const observed = days.filter(day => day.observed_count != null);
     const updated = new Date(season.generated_at);
     document.querySelector("#season-stats").innerHTML = [
@@ -177,14 +158,21 @@ async function load() {
       document.querySelector("#season-stats").insertAdjacentHTML("afterend",
         `<p class="notice">No counts entered yet for this season. Add each morning's total to <a href="${countsUrl}"><code>raw-data/season_counts.csv</code></a> to compare.</p>`);
     }
-    renderChart(days, season, today, session.label);
+    redraw = renderChart(days, season, today, session.label);
     renderScores(days);
-    renderTable(days, season.review_end);
     document.querySelector("#download-csv").addEventListener("click", () => downloadCsv(days, season));
   } catch (error) {
     console.error(error);
-    document.querySelector("#season-stats").innerHTML = `<p class="empty-state">The season review is not available right now.</p>`;
+    document.querySelector("#season-stats").innerHTML = `<p class="empty-state">The forecast performance is not available right now.</p>`;
   }
 }
 
-load();
+let loading;
+
+// Open the "How is the prediction performing?" dialog; data load on first open.
+export function openTrackRecord() {
+  const dialog = document.querySelector("#track-record");
+  if (!dialog.open) dialog.showModal();
+  if (!loading) loading = load();
+  else redraw?.();
+}

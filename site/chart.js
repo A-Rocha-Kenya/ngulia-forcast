@@ -1,4 +1,4 @@
-// Daily count chart shared by the Live and Season pages.
+// Daily count chart shared by the Live and Track record pages.
 // Draws at the container's pixel width so text stays legible on phones.
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const shortDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -64,7 +64,8 @@ function dateTicks(rows, x, plotWidth) {
  * series: [{ id, label, kind: "line" | "range" | "observed", value(row), low(row), high(row),
  *            offset (px, for side-by-side ranges), hollow(row) }]
  */
-export function drawCountChart(container, { rows, series, today, todayLabel = "Today", selected, readout, title, height }) {
+/** onPick(row) runs when a date is clicked or tapped, or chosen with Enter (not on hover). */
+export function drawCountChart(container, { rows, series, today, todayLabel = "Today", selected, readout, onPick, title, height }) {
   if (!rows.length) {
     container.innerHTML = `<p class="empty-state">No dates to show.</p>`;
     return;
@@ -143,10 +144,11 @@ export function drawCountChart(container, { rows, series, today, todayLabel = "T
     select(Math.floor(((event.clientX - bounds.left) * width / bounds.width - margin.left) / spacing));
   };
   overlay.addEventListener("pointermove", event => { if (event.pointerType === "mouse") fromPointer(event); });
-  overlay.addEventListener("pointerdown", fromPointer);
+  overlay.addEventListener("pointerdown", event => { fromPointer(event); onPick?.(rows[current]); });
   overlay.addEventListener("keydown", event => {
     const move = { ArrowLeft: -1, ArrowRight: 1, Home: -rows.length, End: rows.length }[event.key];
     if (move) { event.preventDefault(); select(current + move); }
+    if (event.key === "Enter" && onPick) { event.preventDefault(); onPick(rows[current]); }
   });
   select(current);
   return { selectDate: date => { const index = rows.findIndex(row => row.date === date); if (index >= 0) select(index); } };

@@ -1,6 +1,7 @@
-import { loadSandbox } from "./sandbox.js?v=4";
+import { loadSandbox } from "./sandbox.js?v=5";
+import { openTrackRecord } from "./season.js?v=5";
 import { updateForecastVisuals } from "./card-animation.js?v=2";
-import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=3";
+import { drawCountChart, legendMarkup, redrawOnResize, currentSession, nightLabel } from "./chart.js?v=4";
 
 const whole = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat("en", { maximumFractionDigits: 1 });
@@ -8,7 +9,7 @@ const dayMonth = new Intl.DateTimeFormat("en", { day: "numeric", month: "short",
 const chartDate = new Intl.DateTimeFormat("en", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const exploreMode = /\/explore\/(?:index\.html)?$/.test(window.location.pathname) || new URLSearchParams(window.location.search).get("demo") === "1";
 document.querySelectorAll(exploreMode ? "#nav-explore, #mobile-nav-explore" : "#nav-live, #mobile-nav-live").forEach(link => link.setAttribute("aria-current", "page"));
-document.title = `${exploreMode ? "Explore forecast" : "Live forecast"} | Ngulia`;
+document.title = `${exploreMode ? "Sandbox" : "Live forecast"} | Ngulia`;
 
 const parseDate = value => new Date(`${value}T12:00:00Z`);
 
@@ -112,6 +113,8 @@ function renderNightPicker(nights, session, onChange) {
     if (button) choose(Number(button.dataset.index));
   });
   choose(0);
+  // Lets the season chart switch the top row to a night it shows.
+  return date => { const index = nights.findIndex(day => day.date === date); if (index >= 0) choose(index); };
 }
 
 function seasonRows(values, displayDate, range) {
@@ -121,7 +124,7 @@ function seasonRows(values, displayDate, range) {
   return values.slice(Math.max(0, todayIndex - 10), Math.min(values.length, Math.max(lastForecast, todayIndex + 14) + 1));
 }
 
-function renderSeasonChart(values, displayDate, todayLabel) {
+function renderSeasonChart(values, displayDate, todayLabel, onPick) {
   let selectedDate = displayDate;
   let chart;
   const container = document.querySelector("#season-chart");
@@ -150,11 +153,14 @@ function renderSeasonChart(values, displayDate, todayLabel) {
     readout.innerHTML = parts.join("");
   };
   const buttons = document.querySelectorAll("[data-season-range]");
-  let range = window.matchMedia("(max-width: 639px)").matches ? "near" : "season";
+  // During the ringing season (20 Oct–12 Jan) open on the nights around now; outside it, show the whole season.
+  const monthDay = displayDate.slice(5);
+  const inSeason = monthDay >= "10-20" || monthDay <= "01-12";
+  let range = inSeason || window.matchMedia("(max-width: 639px)").matches ? "near" : "season";
   const draw = () => {
     buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.seasonRange === range)));
     chart = drawCountChart(container, { rows: seasonRows(values, displayDate, range), series, today: displayDate, todayLabel, selected: selectedDate,
-      readout: describe, title: "Expected catch across the ringing season" });
+      readout: describe, onPick: row => onPick?.(row.date), title: "Expected catch across the ringing season" });
   };
   buttons.forEach(button => button.addEventListener("click", () => { range = button.dataset.seasonRange; draw(); }));
   draw();
@@ -185,9 +191,10 @@ async function loadForecast() {
     const session = currentSession();
     const displayDate = session.date;
     const upcoming = data.forecast.filter(day => day.date >= displayDate);
-    const selectOnChart = renderSeasonChart(data.season_outlook || [], displayDate, session.label);
+    let pickNight;
+    const selectOnChart = renderSeasonChart(data.season_outlook || [], displayDate, session.label, date => pickNight?.(date));
     if (upcoming.length) {
-      renderNightPicker(upcoming.slice(0, 6), session, day => { setLive(day, session); selectOnChart?.(day.date); });
+      pickNight = renderNightPicker(upcoming.slice(0, 6), session, day => { setLive(day, session); selectOnChart?.(day.date); });
     } else {
       setLive(undefined, session);
     }
@@ -198,11 +205,16 @@ async function loadForecast() {
       document.querySelector("#season-modal").showModal();
     }
   } catch (error) {
-    document.querySelector("#update-label").textContent = "Unavailable";
+    console.error(error);
+    const label = document.querySelector("#update-label");
+    if (label) label.textContent = "Unavailable";
     document.querySelector("#primary-date").textContent = "Forecast unavailable";
     document.querySelector("#catch-range").textContent = "Please try again shortly.";
-    console.error(error);
   }
 }
 
 loadForecast();
+
+document.querySelector("#open-track-record")?.addEventListener("click", openTrackRecord);
+// Old /season/ links redirect here with #performance.
+if (location.hash === "#performance") openTrackRecord();
