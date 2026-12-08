@@ -56,7 +56,6 @@ export async function loadSandbox() {
   controls.sort((a, b) => b.importance - a.importance);
 
   document.body.classList.add("sandbox-mode");
-  document.querySelector("#update-label").textContent = "Interactive forecast";
   document.querySelector("#live-title").textContent = "Your scenario";
   document.querySelector(".moon-signal").hidden = true;
   document.querySelector(".weather-details").hidden = true;
@@ -64,7 +63,7 @@ export async function loadSandbox() {
   document.querySelector(".season-section").hidden = true;
   const section = document.createElement("section");
   section.className = "sandbox-controls";
-  section.innerHTML = `<div class="sandbox-intro"><h2>Explore the forecast</h2>
+  section.innerHTML = `<div class="sandbox-intro"><h2>Forecast sandbox</h2>
     <p>Choose a ringing date and drag the weather markers. Both predictions update immediately.</p></div>
     <div class="calendar-heading">
       <label for="scenario-season">Season <select id="scenario-season">${years.map(y => `<option value="${y}">${y}–${String(y + 1).slice(-2)}</option>`).join("")}</select></label>

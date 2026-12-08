@@ -7,7 +7,7 @@
     <meta name="description" content="Daily bird capture and mist forecasts for the Ngulia ringing season.">
     <title>Live forecast | Ngulia</title>
     <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css?v=9">
+    <link rel="stylesheet" href="styles.css?v=10">
   </head>
   <body>
     <header class="site-header">
@@ -18,28 +18,28 @@
         </a>
         <nav class="site-nav" aria-label="Main navigation">
           <a id="nav-live" href="./">Live</a>
-          <a href="season/">Season</a>
-          <a id="nav-explore" href="explore/">Explore</a>
+          <a id="nav-explore" href="explore/">Sandbox</a>
           <a href="count/">Count model</a>
           <a href="mist/">Mist model</a>
+          <a class="external-link" href="https://a-rocha-kenya.github.io/ngulia-website/#/">Ngulia website <span aria-hidden="true">↗</span></a>
         </nav>
         <details class="mobile-nav">
           <summary aria-label="Open forecast menu"><span class="menu-icon" aria-hidden="true"><span></span><span></span><span></span></span></summary>
           <nav class="mobile-nav-panel" aria-label="Mobile navigation">
             <span class="mobile-nav-label">Forecast</span>
             <a id="mobile-nav-live" href="./">Live</a>
-            <a href="season/">Season</a>
-            <a id="mobile-nav-explore" href="explore/">Explore</a>
+            <a id="mobile-nav-explore" href="explore/">Sandbox</a>
             <a href="count/">Count model</a>
             <a href="mist/">Mist model</a>
+            <a class="external-link" href="https://a-rocha-kenya.github.io/ngulia-website/#/">Ngulia website <span aria-hidden="true">↗</span></a>
           </nav>
         </details>
-        <div class="update-state"><span class="pulse" aria-hidden="true"></span><span id="update-label">Loading…</span></div>
       </div>
     </header>
 
     <main>
       <section class="live-section" aria-labelledby="live-title">
+          <div class="update-state"><span class="pulse" aria-hidden="true"></span><span id="update-label">Loading…</span></div>
         <div class="night-picker" id="night-picker" hidden>
           <input type="range" id="night-slider" min="0" max="5" step="1" value="0" aria-label="Choose the night to show">
           <div class="night-ticks" id="night-ticks"></div>
@@ -88,7 +88,7 @@
           <div id="season-chart" class="season-chart"></div>
           <p class="chart-readout" id="season-readout" aria-live="polite"></p>
         </div>
-        <a class="section-link" href="season/">How have past forecasts done? <span aria-hidden="true">→</span></a>
+        <button type="button" class="section-link link-button" id="open-track-record">How is the prediction performing? <span aria-hidden="true">→</span></button>
       </section>
     </main>
 
@@ -108,12 +108,45 @@
         <p id="season-modal-message"></p>
         <p>Explore dates and weather to see how the predictions change before the next season.</p>
         <div class="modal-actions">
-          <a class="modal-primary" href="explore/" autofocus>Explore the forecast <span aria-hidden="true">→</span></a>
+          <a class="modal-primary" href="explore/" autofocus>Open the sandbox <span aria-hidden="true">→</span></a>
           <button class="modal-secondary" value="close">View season outlook</button>
         </div>
       </form>
     </dialog>
 
-    <script src="app.js?v=13" type="module"></script>
+    <dialog id="track-record" class="track-modal" aria-labelledby="track-title">
+      <form method="dialog">
+        <button class="modal-close" aria-label="Close" value="close">×</button>
+      </form>
+      <p class="kicker" id="track-label">Ringing season</p>
+      <h2 id="track-title">How is the prediction performing?</h2>
+      <p class="lede">Birds ringed each morning, next to the forecasts made in the days before and a re-prediction from ERA5 weather, the reanalysis the model was trained on.</p>
+      <div class="season-stats" id="season-stats"></div>
+      <div class="chart-controls">
+        <label>Forecast made
+          <select id="lead-select">
+            <option value="0">the same day</option>
+            <option value="1" selected>1 day ahead</option>
+            <option value="2">2 days ahead</option>
+            <option value="3">3 days ahead</option>
+            <option value="4">4 days ahead</option>
+            <option value="5">5 days ahead</option>
+            <option value="6">6 days ahead</option>
+            <option value="7">7 days ahead</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="show-era5" checked> ERA5 re-prediction</label>
+      </div>
+      <div class="chart-card">
+        <div class="season-legend" id="review-legend"></div>
+        <div id="review-chart" class="season-chart"></div>
+        <p class="chart-readout" id="review-readout" aria-live="polite"></p>
+      </div>
+      <h3>Scores so far</h3>
+      <div id="scores"></div>
+      <p><button type="button" class="ghost-button" id="download-csv">Download all predictions (CSV)</button></p>
+    </dialog>
+
+    <script src="app.js?v=15" type="module"></script>
   </body>
 </html>
